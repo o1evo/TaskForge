@@ -152,9 +152,9 @@ function Annotation({ ann, active, messages, onSend, onDelete, onToggle, inline,
   );
 }
 
-// Collapsible thread (per-finding or hunk-level). Opens by default when it has a
-// pending question.
-function Discussion({ label, messages, onSend, onDelete, startOpenIfPending, target }) {
+// Collapsible thread (per-finding, hunk-level, or — exported for AgendaView —
+// topic-level). Opens by default when it has a pending question.
+export function Discussion({ label, messages, onSend, onDelete, startOpenIfPending, target }) {
   const pending = messages.filter((m) => m.role === 'author' && !m.answered).length;
   const [open, setOpen] = useState(() => (startOpenIfPending ? pending > 0 : false));
   return (
