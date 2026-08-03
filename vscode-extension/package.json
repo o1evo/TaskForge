@@ -2,7 +2,7 @@
   "name": "taskforge-vscode",
   "displayName": "TaskForge",
   "description": "Render the TaskForge inside VS Code, with a one-click Start button when the server isn't running.",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "publisher": "taskforge",
   "license": "MIT",
   "repository": {
@@ -33,17 +33,39 @@
     "views": {
       "taskforge": [
         {
-          "id": "taskforge.sidebar",
-          "name": "TaskForge",
-          "type": "webview"
+          "id": "taskforge.tasks",
+          "name": "Tasks"
         }
       ]
     },
+    "viewsWelcome": [
+      {
+        "view": "taskforge.tasks",
+        "contents": "The TaskForge server isn't running yet.\n[▶ Start TaskForge](command:taskforge.start)\nOnce it's up, your tasks appear here — click one to open it in an editor tab.",
+        "when": "!taskforge.serverUp"
+      },
+      {
+        "view": "taskforge.tasks",
+        "contents": "No tasks yet. Import a change to create one, then refresh.\n[↻ Refresh](command:taskforge.refreshTasks)",
+        "when": "taskforge.serverUp"
+      }
+    ],
     "commands": [
       {
         "command": "taskforge.open",
         "title": "TaskForge: Open",
         "category": "TaskForge"
+      },
+      {
+        "command": "taskforge.openTask",
+        "title": "TaskForge: Open task",
+        "category": "TaskForge"
+      },
+      {
+        "command": "taskforge.refreshTasks",
+        "title": "TaskForge: Refresh tasks",
+        "category": "TaskForge",
+        "icon": "$(refresh)"
       },
       {
         "command": "taskforge.start",
@@ -71,6 +93,22 @@
         "category": "TaskForge"
       }
     ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "taskforge.refreshTasks",
+          "when": "view == taskforge.tasks",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "taskforge.openExternal",
+          "when": "view == taskforge.tasks && viewItem == task",
+          "group": "inline"
+        }
+      ]
+    },
     "keybindings": [
       {
         "command": "taskforge.refresh",
@@ -95,6 +133,28 @@
           "type": "string",
           "default": "127.0.0.1",
           "description": "Host used to build the TaskForge URL rendered in the webview (e.g. 127.0.0.1 or taskforge)."
+        },
+        "taskforge.respondMode": {
+          "type": "string",
+          "default": "deeplink-root",
+          "enum": ["deeplink-root", "headless-root", "headless-reviewer", "off"],
+          "enumDescriptions": [
+            "Reopen the page's primary (root) chat in the chat panel with the question pre-filled — you press Enter. Full context, human-in-the-loop.",
+            "Headlessly resume the root chat (claude -p --resume) so it answers with zero keystrokes. Full context, but appends autonomous turns to that session.",
+            "Headlessly run a separate per-page reviewer session. Zero-touch and non-invasive, but starts context-light.",
+            "Never auto-trigger a reply — just post the question."
+          ],
+          "description": "What happens when you post a question in a TaskForge thread."
+        },
+        "taskforge.resumeCommand": {
+          "type": "string",
+          "default": "claude --resume ${sessionId}",
+          "description": "Terminal command used to reopen a non-Claude linked chat. Placeholders: ${sessionId}, ${cwd}, ${tool}."
+        },
+        "taskforge.claudeCliPath": {
+          "type": "string",
+          "default": "claude",
+          "description": "Path to the Claude CLI used by the headless respond modes (the VS Code extension's bundled copy is not on PATH; install the standalone CLI or set an absolute path)."
         }
       }
     }

@@ -10,6 +10,66 @@ both.
 
 _Work landed on `main` but not yet tagged goes here._
 
+## [0.1.4]
+
+Stable release rolling up the `0.1.4-beta.1 … beta.2` line.
+
+- **Linked chats.** `thread.json` records the AI chat sessions that took part in a
+  task (`participants[]`, tool-agnostic), and a **💬 chats** header control reopens
+  each one — for Claude, straight into the VS Code chat panel via a
+  `vscode://anthropic.claude-code/open?session=…` deep link.
+- **Task-list sidebar, one editor tab per task.** The activity-bar icon opens a
+  native **Tasks** tree grouped by project; clicking a task opens (or reveals) its
+  own editor tab pinned via `?id=`, instead of collapsing the sidebar and forcing
+  the app fullscreen.
+- **Auto-respond on submit.** Posting a question can trigger an AI reply directly,
+  via the new `taskforge.respondMode` setting and an in-app **⚡ auto-ask** toggle.
+- **Thread ids** are shown as copyable chips, so an exact thread is easy to
+  reference in chat.
+- **Anchor re-attach is gated on surrounding context**, so a fuzzy match on a
+  repeated token orphans the anchor (flagged *outdated*) instead of bleeding the
+  comment onto unrelated text.
+
+## [0.1.4-beta.2]
+
+_Prerelease._
+
+- **Task-list sidebar + one editor tab per task.** The activity-bar icon now opens
+  a native **Tasks** tree (fed by `GET /api/reviews`, grouped by project and ordered
+  like the ⌘K palette) instead of collapsing the sidebar and forcing the app
+  fullscreen. Nothing opens until you pick a task; clicking one opens — or reveals —
+  its own editor tab, pinned to that task via `?id=` (the app reads `?id=` and an
+  optional `?view=` as an initial override, falling back to the shared `localStorage`
+  key so standalone browser use is unchanged). A `viewsWelcome` **Start** button
+  shows when the server is down, gated on a new `taskforge.serverUp` context key.
+  The in-app ⌘K palette is unchanged.
+- Anchor re-attach now applies a **surrounding-context gate**: a fuzzy match must
+  keep enough of its stored prefix/suffix before it's trusted, so the same token on
+  a different in-page tab (or an unrelated occurrence) orphans the anchor — flagged
+  *outdated* — instead of bleeding the comment onto unrelated text. Legacy anchors
+  with no stored context skip the gate.
+
+## [0.1.4-beta.1]
+
+_Prerelease._
+
+- **Linked chats.** `thread.json` now records the AI chat sessions that took part
+  in a task (`participants[]`, tool-agnostic). A **💬 chats** header control lists
+  them and reopens each one — for Claude, straight into the VS Code chat panel via
+  the `vscode://anthropic.claude-code/open?session=…` deep link. One is the
+  **primary (root)** session. Recorded automatically by a `PostToolUse` hook
+  ([.claude/settings.json](.claude/settings.json) → `bin/record-participant.mjs`).
+  New API: `POST /api/review/:id/participants`, `…/participant-primary`,
+  `…/participant-delete`.
+- **Thread ids.** Each thread now shows its unique key as a **copyable chip**, so
+  it's trivial to reference the exact thread in chat.
+- **Auto-respond on submit.** Posting a question can trigger an AI reply instead of
+  switching to the chat and saying "check the threads." New extension setting
+  `taskforge.respondMode` (`deeplink-root` *(default)* / `headless-root` /
+  `headless-reviewer` / `off`) plus an in-app **⚡ auto-ask** toggle. Default reopens
+  the page's root chat with the question pre-filled — full context, one keystroke.
+  Also adds `taskforge.resumeCommand` and `taskforge.claudeCliPath`.
+
 ## [0.1.3]
 
 Stable release rolling up the `0.1.3-beta.1 … beta.3` line.
@@ -100,7 +160,10 @@ Baseline release.
 - VS Code extension (webview panel + Start button + status bar).
 - Optional `taskforge` MCP controller for detached server lifecycle.
 
-[Unreleased]: https://github.com/o1evo/TaskForge/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/o1evo/TaskForge/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/o1evo/TaskForge/compare/v0.1.4-beta.2...v0.1.4
+[0.1.4-beta.2]: https://github.com/o1evo/TaskForge/compare/v0.1.4-beta.1...v0.1.4-beta.2
+[0.1.4-beta.1]: https://github.com/o1evo/TaskForge/compare/v0.1.3-beta.3...v0.1.4-beta.1
 [0.1.3]: https://github.com/o1evo/TaskForge/compare/v0.1.3-beta.3...v0.1.3
 [0.1.3-beta.3]: https://github.com/o1evo/TaskForge/compare/v0.1.3-beta.2...v0.1.3-beta.3
 [0.1.3-beta.2]: https://github.com/o1evo/TaskForge/compare/v0.1.3-beta.1...v0.1.3-beta.2
