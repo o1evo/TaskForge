@@ -10,6 +10,38 @@ both.
 
 _Work landed on `main` but not yet tagged goes here._
 
+## [0.1.5-beta.1]
+
+_Prerelease._
+
+- **Reading-plan ordering for the Code Review tab.** A diff in file-path order is
+  not a reading order — on a large change the hunks that matter are buried among
+  the ones that don't, and nothing says where to start. A review can now carry an
+  optional **agenda**: ordered topics of hunk anchors, optional timed sessions, and
+  a skim list, attached with `import.mjs --agenda <file>`. The sidebar gains an
+  **Agenda / Files** toggle (sticky per client) that appears only when a plan is
+  present; topics render with their narration, estimate and a cross-file badge,
+  each with its own `agenda:<topicId>` discussion thread. TaskForge *consumes* a
+  plan — producing one is left to whatever tool you like.
+  - Anchors are `{path, line}`, not `{path, hunkIndex}`: hunk boundaries depend on
+    the `git diff` flags used (`--unified=0` splits what `-U3` merges), so an index
+    from a producer using different flags silently misaligns. New-side line numbers
+    are flag-independent.
+  - Anchors resolve at **render** time, never at import, so a live re-diff can't
+    leave a plan pointing at hunks that no longer exist.
+  - **Nothing is hidden**: hunks no topic claimed render under "not in the reading
+    plan", so a plan can only reorder the diff, never shrink it. Existing thread
+    keys are untouched, so switching view never moves a conversation. A malformed
+    or unknown-version agenda warns and imports without a plan rather than failing.
+- `import.mjs --diff-args "<flags>"` passes extra flags to `git diff` (e.g. `-M`
+  for rename detection). Off by default: hunk ids are `<path>#<indexInFile>`, so
+  changing flags on an existing review re-keys its annotations.
+- **Fixed:** `vite.config.mjs` now honors `TASKFORGE_WORK_DIR`, which
+  `server/serve.mjs` already read. `npm run review` is the vite path, so the two
+  entrypoints disagreed about the same setting — which made a git worktree look
+  empty (`work/` is gitignored, so a fresh worktree starts with no tasks and the
+  app truthfully shows none, with nothing to suggest they're one directory over).
+
 ## [0.1.4-beta.2]
 
 _Prerelease._
@@ -114,7 +146,8 @@ Baseline release.
 - VS Code extension (webview panel + Start button + status bar).
 - Optional `taskforge` MCP controller for detached server lifecycle.
 
-[Unreleased]: https://github.com/o1evo/TaskForge/compare/v0.1.4-beta.2...HEAD
+[Unreleased]: https://github.com/o1evo/TaskForge/compare/v0.1.5-beta.1...HEAD
+[0.1.5-beta.1]: https://github.com/o1evo/TaskForge/compare/v0.1.4-beta.2...v0.1.5-beta.1
 [0.1.4-beta.2]: https://github.com/o1evo/TaskForge/compare/v0.1.4-beta.1...v0.1.4-beta.2
 [0.1.4-beta.1]: https://github.com/o1evo/TaskForge/compare/v0.1.3-beta.3...v0.1.4-beta.1
 [0.1.3-beta.3]: https://github.com/o1evo/TaskForge/compare/v0.1.3-beta.2...v0.1.3-beta.3
