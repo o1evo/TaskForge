@@ -73,8 +73,10 @@ function collapse(node) {
   return node;
 }
 
-export default function FileTree({ files, onJump, onClose }) {
+export default function FileTree({ files, onJump, onClose, mode, onMode }) {
   // files: [{ path, findings }] from the diff, in diff order.
+  // mode/onMode are passed only when the review carries a reading plan, so the
+  // reader can get back to it; without one there is nothing to toggle to.
   const tree = useMemo(() => buildTree(files || []), [files]);
   const total = (files || []).length;
 
@@ -82,6 +84,14 @@ export default function FileTree({ files, onJump, onClose }) {
     <aside className="review-sidebar file-tree" data-taskforge-ui>
       {onClose && (
         <button className="rs-collapse" onClick={onClose} title="hide the file tree">⟨ hide</button>
+      )}
+      {mode && (
+        <div className="ao-modes" role="group" aria-label="Review ordering">
+          <button className={mode === 'agenda' ? 'active' : ''} onClick={() => onMode('agenda')}
+            title="read in the plan's order, by consequence">Agenda</button>
+          <button className={mode === 'files' ? 'active' : ''} onClick={() => onMode('files')}
+            title="read in diff order, by file path">Files</button>
+        </div>
       )}
       <div className="ft-head">
         <span>Files</span>

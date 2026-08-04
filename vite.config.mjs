@@ -6,7 +6,15 @@ import { dirname } from 'node:path';
 import { createApi } from './server/api.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-const workDir = resolve(ROOT, 'work');
+
+// Where the tasks live. TASKFORGE_WORK_DIR points the dev server at a work dir
+// outside this checkout — the point being a git worktree, whose own `work/` is
+// empty because the directory is gitignored. Without this you can only see tasks
+// imported into the worktree itself. server/serve.mjs reads the same variable,
+// so `npm run review` and `npm run serve` agree.
+const workDir = process.env.TASKFORGE_WORK_DIR
+  ? resolve(process.env.TASKFORGE_WORK_DIR)
+  : resolve(ROOT, 'work');
 
 // Uncommon default port (avoids the usual 3000 / 5173 / 8080 collisions) so the
 // address stays free and predictable. Override with TASKFORGE_PORT. The optional

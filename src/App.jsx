@@ -6,6 +6,9 @@ import CommandPalette from './components/CommandPalette.jsx';
 import TasksManager from './components/TasksManager.jsx';
 import FindBar from './components/FindBar.jsx';
 import FileTree, { fileDomId } from './components/FileTree.jsx';
+import AgendaView from './components/AgendaView.jsx';
+import AgendaOutline from './components/AgendaOutline.jsx';
+import { normalizeAgenda, resolveAgenda } from './agenda.js';
 import ThreadsBubble from './components/ThreadsBubble.jsx';
 import Thread from './components/Thread.jsx';
 import ChatLinks from './components/ChatLinks.jsx';
@@ -470,7 +473,7 @@ export default function App() {
       )}
 
       {activeView === 'review' && (
-        <ReviewView review={review} byFile={byFile} threads={threads} hunks={hunks} onSend={send} onDelete={removeMessage} onDeleteThread={removeThread}
+        <ReviewView review={review} byFile={byFile} threads={threads} hunks={hunks} agenda={data.agenda} onSend={send} onDelete={removeMessage} onDeleteThread={removeThread}
           onDeleteAnchor={removeAnchor} onSetAnchorState={changeAnchorState}
           jumpTarget={pendingJump} onJumped={() => setPendingJump(null)} />
       )}
@@ -498,10 +501,34 @@ export default function App() {
   );
 }
 
-function ReviewView({ review, byFile, threads, hunks, onSend, onDelete, onDeleteThread, onDeleteAnchor, onSetAnchorState, jumpTarget, onJumped }) {
+function ReviewView({ review, byFile, threads, hunks, agenda, onSend, onDelete, onDeleteThread, onDeleteAnchor, onSetAnchorState, jumpTarget, onJumped }) {
   const [sidebarOpen, setSidebarOpen] = useState(() => {
     try { return localStorage.getItem('taskforge.reviewSidebar') !== 'closed'; } catch { return true; }
   });
+  // Agenda vs file ordering. Sticky per client, and only meaningful when the
+  // review carries a plan — a review without one behaves exactly as before.
+  const [mode, setMode] = useState(() => {
+    try { return localStorage.getItem('taskforge.reviewMode') === 'files' ? 'files' : 'agenda'; } catch { return 'agenda'; }
+  });
+  function changeMode(next) {
+    setMode(next);
+    try { localStorage.setItem('taskforge.reviewMode', next); } catch { /* ignore */ }
+  }
+
+  // Resolve the plan against the hunks we actually have. Done here, on every
+  // render, rather than baked into thread.json at import: the server can re-diff
+  // the repo live on each poll, so hunk ids move underneath us. A plan that fails
+  // to validate is dropped to `null` and the tab falls back to file order.
+  const plan = React.useMemo(() => {
+    if (!agenda) return null;
+    const { ok, agenda: clean, error } = normalizeAgenda(agenda);
+    if (!ok) {
+      console.warn('[taskforge] ignoring agenda:', error);
+      return null;
+    }
+    return resolveAgenda(clean, hunks);
+  }, [agenda, hunks]);
+  const agendaMode = !!plan && mode === 'agenda';
   function toggleSidebar() {
     setSidebarOpen((v) => {
       const next = !v;
@@ -521,14 +548,18 @@ function ReviewView({ review, byFile, threads, hunks, onSend, onDelete, onDelete
 
   // When the Log page jumps here (taskforge.openCode), the hunks have just mounted —
   // wait a frame so the target element exists, then scroll to it and clear the request.
+  // A Log page may jump to a per-file section (`file-…`), which only exists in
+  // file order — so if the target isn't on the page in agenda mode, drop to file
+  // order and let the re-run land it rather than silently doing nothing.
   useEffect(() => {
     if (!jumpTarget) return;
     const raf = requestAnimationFrame(() => {
+      if (agendaMode && !document.getElementById(jumpTarget)) { changeMode('files'); return; }
       jumpTo(jumpTarget);
       onJumped && onJumped();
     });
     return () => cancelAnimationFrame(raf);
-  }, [jumpTarget]);
+  }, [jumpTarget, agendaMode]);
 
   // Changed files (diff order), each tagged with its finding count for the tree badge.
   const files = Object.entries(byFile).map(([file, fileHunks]) => ({
@@ -538,11 +569,16 @@ function ReviewView({ review, byFile, threads, hunks, onSend, onDelete, onDelete
 
   return (
     <div className={`review-layout ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
-      {sidebarOpen && <FileTree files={files} onJump={jumpTo} onClose={toggleSidebar} />}
+      {sidebarOpen && (
+        agendaMode
+          ? <AgendaOutline agenda={plan} hunks={hunks} onJump={jumpTo} onClose={toggleSidebar} mode={mode} onMode={changeMode} />
+          : <FileTree files={files} onJump={jumpTo} onClose={toggleSidebar}
+              mode={plan ? mode : null} onMode={changeMode} />
+      )}
       <div className="review-main">
         {!sidebarOpen && (
-          <button className="rs-toggle" onClick={toggleSidebar} title="show the file tree">
-            ☰ Files
+          <button className="rs-toggle" onClick={toggleSidebar} title={agendaMode ? 'show the reading plan' : 'show the file tree'}>
+            ☰ {agendaMode ? 'Plan' : 'Files'}
           </button>
         )}
         <section className="general">
@@ -551,14 +587,19 @@ function ReviewView({ review, byFile, threads, hunks, onSend, onDelete, onDelete
             onDelete={(mid) => onDelete('general', mid)} />
         </section>
 
-        {Object.entries(byFile).map(([file, fileHunks]) => (
-          <section key={file} id={fileDomId(file)} className="file">
-            <h2 className="file-name">{file}</h2>
-            {fileHunks.map((h) => (
-              <HunkView key={h.id} hunk={h} threads={threads} onSend={onSend} onDelete={onDelete} onDeleteThread={onDeleteThread} />
-            ))}
-          </section>
-        ))}
+        {agendaMode ? (
+          <AgendaView agenda={plan} hunks={hunks} threads={threads}
+            onSend={onSend} onDelete={onDelete} onDeleteThread={onDeleteThread} />
+        ) : (
+          Object.entries(byFile).map(([file, fileHunks]) => (
+            <section key={file} id={fileDomId(file)} className="file">
+              <h2 className="file-name">{file}</h2>
+              {fileHunks.map((h) => (
+                <HunkView key={h.id} hunk={h} threads={threads} onSend={onSend} onDelete={onDelete} onDeleteThread={onDeleteThread} />
+              ))}
+            </section>
+          ))
+        )}
       </div>
 
       <ThreadsBubble scope="review" hunks={hunks} threads={threads} anchors={review.anchors || {}}

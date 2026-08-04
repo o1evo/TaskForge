@@ -895,6 +895,90 @@ tr.jump-flash td { background: var(--add-gutter) !important; }
 .ft-dir .ft-name { color: var(--muted); }
 .ft-badge { flex: 0 0 auto; font-size: 10px; font-weight: 700; color: var(--medium); border: 1px solid var(--medium); border-radius: 9px; padding: 0 6px; }
 
+/* ---- Code Review tab: reading plan (agenda) ---- */
+/* Ordering switch, shared by the outline and the file tree so the control sits in
+   the same spot whichever sidebar is up. */
+.ao-modes { display: flex; gap: 4px; padding: 2px 4px 8px; }
+.ao-modes button {
+  flex: 1 1 0; background: none; border: 1px solid var(--border); color: var(--muted);
+  border-radius: 7px; padding: 4px 6px; font-size: 11.5px; cursor: pointer;
+}
+.ao-modes button:hover { color: var(--text); }
+.ao-modes button.active { color: var(--text); border-color: var(--link); background: var(--panel-2); }
+
+.agenda-outline { padding: 8px 6px; }
+.ao-session { margin-bottom: 10px; }
+.ao-session-head { display: flex; align-items: center; gap: 6px; padding: 6px 6px 3px; border-top: 1px solid var(--border); }
+.ao-session-title { flex: 1 1 auto; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.ao-session-min { font-size: 10px; color: var(--muted); }
+.ao-topic {
+  display: flex; align-items: center; gap: 6px; width: 100%;
+  background: none; border: 0; color: var(--text); text-align: left;
+  padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 12.5px;
+}
+.ao-topic:hover { background: var(--panel-2); }
+.ao-num { flex: 0 0 auto; width: 16px; text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); }
+.ao-label { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ao-min { flex: 0 0 auto; font-size: 10px; color: var(--muted); }
+.ao-foot { padding: 8px 8px 2px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+.ao-foot-warn { color: var(--medium); }
+
+.ag-head { margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.ag-head-main { display: flex; align-items: baseline; gap: 10px; }
+.ag-head-main h2 { margin: 0; font-size: 15px; }
+.ag-head-stats { font-size: 12px; color: var(--muted); }
+.ag-head-meta { display: flex; align-items: center; gap: 10px; margin-top: 5px; font-size: 11.5px; }
+.ag-link { color: var(--link); text-decoration: none; }
+.ag-link:hover { text-decoration: underline; }
+.ag-source { color: var(--muted); }
+.ag-warn { margin-top: 10px; padding: 7px 10px; border-left: 3px solid var(--medium); background: var(--panel-2); border-radius: 0 6px 6px 0; font-size: 12px; color: var(--text); }
+
+.ag-session { margin-bottom: 26px; }
+.ag-session-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.ag-session-title { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--text); }
+.ag-session-min, .ag-session-count { font-size: 11px; color: var(--muted); }
+.ag-session-notes { margin: 2px 0 12px; padding-left: 18px; font-size: 11.5px; color: var(--muted); }
+
+/* A topic is the unit of reading: one idea, its hunks (possibly across files),
+   and the thread about it. */
+.ag-topic { margin: 0 0 20px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+.ag-topic-head { display: flex; align-items: flex-start; gap: 10px; }
+.ag-topic-label { flex: 1 1 auto; margin: 0; font-size: 14px; line-height: 1.35; }
+.ag-topic-badges { flex: 0 0 auto; display: flex; gap: 5px; }
+.ag-badge { font-size: 10px; font-weight: 700; color: var(--muted); border: 1px solid var(--border); border-radius: 9px; padding: 1px 7px; white-space: nowrap; }
+.ag-badge-cross { color: var(--link); border-color: var(--link); }
+.ag-badge-find { color: var(--medium); border-color: var(--medium); }
+.ag-topic-files { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+.ag-file-chip { font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; }
+.ag-narration { margin-top: 9px; font-size: 12.5px; line-height: 1.55; }
+.ag-narration p { margin: 0 0 8px; }
+.ag-rationale { margin-top: 6px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+.ag-rationale-tag { font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 0 5px; margin-right: 5px; }
+.ag-topic-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 11.5px; }
+.ag-topic-links a { color: var(--link); text-decoration: none; }
+.ag-topic-links a:hover { text-decoration: underline; }
+
+.ag-hunk { margin-top: 12px; }
+.ag-hunk-file { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); padding: 0 2px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ag-miss { margin-top: 10px; padding: 6px 9px; border-left: 3px solid var(--border); background: var(--panel-2); border-radius: 0 6px 6px 0; font-size: 11.5px; color: var(--muted); }
+.ag-topic > .discussion { margin-top: 12px; }
+
+/* The low-signal pile and the unclaimed remainder — collapsed, never dropped. */
+.ag-drawer, .ag-uncovered { margin: 0 0 20px; }
+.ag-drawer-toggle {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  background: var(--panel); border: 1px dashed var(--border); color: var(--muted);
+  border-radius: 8px; padding: 9px 12px; font-size: 12px; cursor: pointer; text-align: left;
+}
+.ag-drawer-toggle:hover { color: var(--text); border-color: var(--link); }
+.ag-drawer-hint { margin-left: auto; font-size: 11px; color: var(--muted); }
+.ag-drawer-body { margin-top: 12px; }
+.ag-skim { margin-bottom: 16px; padding: 10px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+.ag-skim-head { font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.ag-skim-list { margin: 0; padding-left: 18px; columns: 2; column-gap: 22px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: var(--muted); }
+.ag-skim-list li { break-inside: avoid; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 900px) { .ag-skim-list { columns: 1; } }
+
 /* ---- Threads bubble: floating, fixed bottom-right, per-tab ---- */
 .tf-bubble { position: fixed; right: 18px; bottom: 18px; z-index: 40; }
 .tf-bubble-fab {

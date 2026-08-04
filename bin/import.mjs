@@ -13,6 +13,14 @@
 //     base instead: `git diff <base>`.
 //   - --seed merges curated annotations/threads into matching hunks. See
 //     work/seeds/*.json for the shape.
+//   - --agenda <file> attaches a reading plan (ordered topics of hunk anchors,
+//     optional timed sessions, a skim list) so the Code Review tab can present
+//     the diff by consequence instead of by file path. See src/agenda.js for the
+//     schema. Rejected agendas warn and are skipped — the review still imports.
+//   - --diff-args "<flags>" passes extra flags to `git diff` (e.g. "-M" for
+//     rename detection). Off by default: flags change hunk boundaries, and hunk
+//     ids are `<path>#<indexInFile>`, so changing them on an existing review
+//     re-keys its annotations.
 //   - --refresh RE-RUNS the diff for an existing review and writes the new hunks,
 //     while PRESERVING the live state: annotations (re-attached by hunk id, so
 //     resolved/deleted findings and their states carry over), all chat threads,
@@ -28,6 +36,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseDiff } from '../server/diff.mjs';
 import { ensureAnnotationIds } from '../server/annotations.mjs';
+import { normalizeAgenda } from '../src/agenda.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -58,11 +67,15 @@ function getDiff(args) {
   const base = args.base || 'main';
   const head = args.head || 'HEAD';
 
+  // Extra `git diff` flags, opt-in via --diff-args "…". Applied to both range
+  // and WORKTREE forms so a review keeps one hunk-id scheme either way.
+  const extra = typeof args['diff-args'] === 'string' ? args['diff-args'].trim().split(/\s+/).filter(Boolean) : [];
+
   // `--head WORKTREE` => diff working tree (staged + unstaged) against base.
   const gitArgs =
     head === 'WORKTREE'
-      ? ['diff', base]
-      : ['diff', `${base}`, `${head}`];
+      ? ['diff', ...extra, base]
+      : ['diff', ...extra, `${base}`, `${head}`];
 
   try {
     return execFileSync('git', ['-C', repo, ...gitArgs], {
@@ -126,6 +139,37 @@ function applySeed(review, seedPath) {
         answered: m.role === 'author' ? !!m.answered : true,
       });
     }
+  }
+}
+
+// Attach a reading plan. A malformed or unknown-version agenda is a WARNING, not
+// a failure: the diff and the whole conversation are the valuable part, and a
+// review that renders in file order beats a review that won't import.
+function applyAgenda(review, agendaPath) {
+  let raw;
+  try {
+    raw = JSON.parse(readFileSync(resolve(agendaPath), 'utf8'));
+  } catch (e) {
+    console.warn(`! agenda: cannot read ${agendaPath} — ${e.message}; importing without a reading plan`);
+    return;
+  }
+  const { ok, agenda, error } = normalizeAgenda(raw);
+  if (!ok) {
+    console.warn(`! agenda: ${error}; importing without a reading plan`);
+    return;
+  }
+  review.agenda = agenda;
+
+  // Anchor paths that aren't in the diff at all are worth saying out loud here —
+  // at render time they'd just be a quiet gap. Usually it means the agenda was
+  // built against different refs, or with rename detection while we diffed
+  // without it (see --diff-args).
+  const files = new Set(review.hunks.map((h) => h.file));
+  const missing = [...new Set(agenda.topics.flatMap((t) => t.anchors.map((a) => a.path)).filter((p) => !files.has(p)))];
+  if (missing.length) {
+    console.warn(`! agenda: ${missing.length} anchored path(s) absent from this diff:`);
+    for (const p of missing.slice(0, 8)) console.warn(`    ${p}`);
+    if (missing.length > 8) console.warn(`    … and ${missing.length - 8} more`);
   }
 }
 
@@ -193,9 +237,15 @@ function main() {
     for (const h of review.hunks) if (prevAnn[h.id]) h.annotations = prevAnn[h.id];
     review.threads = prev.threads || review.threads;
     if (prev.anchors) review.anchors = prev.anchors;
+    // A refresh keeps the existing reading plan unless a new one is supplied.
+    // Agenda anchors are line numbers resolved at render time, so they survive
+    // a re-diff on their own — see src/agenda.js.
+    if (prev.agenda) review.agenda = prev.agenda;
   } else if (args.seed) {
     applySeed(review, args.seed);
   }
+
+  if (args.agenda) applyAgenda(review, args.agenda);
 
   ensureAnnotationIds(review); // per-finding thread ids
   delete review._seq;
@@ -217,6 +267,11 @@ function main() {
   console.log(`Wrote ${out}`);
   console.log(`  ${review.hunks.length} hunks across ${new Set(review.hunks.map((h) => h.file)).size} files`);
   console.log(prev ? `  ${annCount} annotations + ${threadCount} threads carried over (refresh)` : `  ${annCount} annotations seeded`);
+  if (review.agenda) {
+    const t = review.agenda.topics;
+    const sessions = new Set(t.filter((x) => !x.skip && x.session != null).map((x) => x.session)).size;
+    console.log(`  agenda: ${t.length} topics (${t.filter((x) => x.skip).length} skippable)${sessions ? ` in ${sessions} sessions` : ''}, ${review.agenda.skim.count} skim files — source "${review.agenda.source}"`);
+  }
   console.log(`\nStart the app with:  npm run review`);
   console.log(`Then open the review id:  ${id}`);
 }

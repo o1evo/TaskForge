@@ -339,12 +339,18 @@ export function createApi(workDir) {
         // chooses, namespaced `log:<anchor>`. The page owns the anchor space, so
         // we validate only the shape (safe chars), not membership.
         const isLogTarget = /^log:[a-z0-9:_-]+$/i.test(target);
+        // Topic-level thread on a reading plan, namespaced `agenda:<topicId>`.
+        // Shape-validated like log targets rather than checked against the
+        // current agenda's topic ids: the plan is an overlay that can be
+        // replaced or dropped, and that must never orphan a discussion.
+        const isAgendaTarget = /^agenda:[a-z0-9:_.-]+$/i.test(target);
         const known =
           target === 'general' ||
           hunkIds.has(target) || // hunk-level thread
           annotationIds(data).has(target) || // per-finding thread
           (lineMatch && hunkIds.has(lineMatch[1])) || // per-line thread
-          isLogTarget; // page-defined work-log thread
+          isLogTarget || // page-defined work-log thread
+          isAgendaTarget; // reading-plan topic thread
         if (!known) {
           return json(res, 400, { error: `unknown target: ${target}` });
         }
